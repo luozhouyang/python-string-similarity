@@ -492,6 +492,11 @@ them to PyPI together with the source distribution.
 
 ## Changelog
 
+### 0.4.3
+- Fixed `Jaccard` returning `NaN` when whitespace normalization removed every
+  shingle from both inputs; similarity is now 0 and distance is 1 in that case
+  (#47).
+
 ### 0.4.2
 - Restored `JaroWinkler.matches()` as a public static method returning
   `[matches, transpositions, prefix length, longer input length]` (#45).
