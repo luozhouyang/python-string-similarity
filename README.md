@@ -248,11 +248,15 @@ The difference from the algorithm for Levenshtein distance is the addition of on
 
 Note that for the optimal string alignment distance, the triangle inequality does not hold and so it is not a true metric.
 
+Use `alignment(s0, s1)` to retrieve the edit operations (`insert`, `delete`, `substitute`, `transpose`) behind the distance score as `(op, source, target)` tuples.
+
 ```python
 from strsimpy.optimal_string_alignment import OptimalStringAlignment
 
 optimal_string_alignment = OptimalStringAlignment()
 print(optimal_string_alignment.distance('CA', 'ABC'))
+print(optimal_string_alignment.alignment('CA', 'ABC'))
+print(optimal_string_alignment.alignment('CA', 'AC'))
 
 ```
 
@@ -260,6 +264,8 @@ Will produce:
 
 ```
 3
+[('delete', 'C', ''), ('insert', '', 'B'), ('insert', '', 'C')]
+[('transpose', 'CA', 'AC')]
 ```
 
 ## Jaro-Winkler
