@@ -4,25 +4,36 @@ import strsimpy
 from strsimpy import (
     SIFT4,
     SIFT4Options,
+    Bag,
     Cosine,
     Damerau,
+    Gotoh,
     Jaccard,
     JaroWinkler,
     Levenshtein,
     LongestCommonSubsequence,
+    MLIPNS,
     MetricLCS,
     MetricStringDistance,
+    MongeElkan,
     NGram,
+    NeedlemanWunsch,
+    NormalizedCompressionDistance,
     NormalizedLevenshtein,
     NormalizedStringDistance,
     NormalizedStringSimilarity,
     OptimalStringAlignment,
     OverlapCoefficient,
     QGram,
+    RatcliffObershelp,
     ShingleBased,
+    SmithWaterman,
     SorensenDice,
+    StrCmp95,
     StringDistance,
     StringSimilarity,
+    Tanimoto,
+    Tversky,
     WeightedLevenshtein,
     shingle_profile,
 )
@@ -32,21 +43,32 @@ class TestPublicApi(unittest.TestCase):
 
     def test_root_exports_every_public_class(self):
         for name in (
+            "Bag",
             "Cosine",
             "Damerau",
+            "Gotoh",
             "Jaccard",
             "JaroWinkler",
             "Levenshtein",
             "LongestCommonSubsequence",
+            "MLIPNS",
             "MetricLCS",
+            "MongeElkan",
             "NGram",
+            "NeedlemanWunsch",
+            "NormalizedCompressionDistance",
             "NormalizedLevenshtein",
             "OptimalStringAlignment",
             "OverlapCoefficient",
             "QGram",
+            "RatcliffObershelp",
             "SIFT4",
             "SIFT4Options",
+            "SmithWaterman",
             "SorensenDice",
+            "StrCmp95",
+            "Tanimoto",
+            "Tversky",
             "WeightedLevenshtein",
         ):
             self.assertTrue(hasattr(strsimpy, name), name)
@@ -93,6 +115,35 @@ class TestPublicApi(unittest.TestCase):
         from strsimpy.weighted_levenshtein import (
             WeightedLevenshtein as ModuleWeightedLevenshtein,
         )
+        from strsimpy.bag import Bag as ModuleBag
+        from strsimpy.gotoh import Gotoh as ModuleGotoh
+        from strsimpy.mlipns import MLIPNS as ModuleMLIPNS
+        from strsimpy.monge_elkan import MongeElkan as ModuleMongeElkan
+        from strsimpy.needleman_wunsch import (
+            NeedlemanWunsch as ModuleNeedlemanWunsch,
+        )
+        from strsimpy.normalized_compression_distance import (
+            NormalizedCompressionDistance as ModuleNCD,
+        )
+        from strsimpy.ratcliff_obershelp import (
+            RatcliffObershelp as ModuleRatcliffObershelp,
+        )
+        from strsimpy.smith_waterman import SmithWaterman as ModuleSmithWaterman
+        from strsimpy.strcmp95 import StrCmp95 as ModuleStrcmp95
+        from strsimpy.tanimoto import Tanimoto as ModuleTanimoto
+        from strsimpy.tversky import Tversky as ModuleTversky
+
+        self.assertIs(ModuleBag, Bag)
+        self.assertIs(ModuleGotoh, Gotoh)
+        self.assertIs(ModuleMLIPNS, MLIPNS)
+        self.assertIs(ModuleMongeElkan, MongeElkan)
+        self.assertIs(ModuleNeedlemanWunsch, NeedlemanWunsch)
+        self.assertIs(ModuleNCD, NormalizedCompressionDistance)
+        self.assertIs(ModuleRatcliffObershelp, RatcliffObershelp)
+        self.assertIs(ModuleSmithWaterman, SmithWaterman)
+        self.assertIs(ModuleStrcmp95, StrCmp95)
+        self.assertIs(ModuleTanimoto, Tanimoto)
+        self.assertIs(ModuleTversky, Tversky)
 
         self.assertIs(ModuleCosine, Cosine)
         self.assertIs(ModuleDamerau, Damerau)
@@ -142,8 +193,31 @@ class TestPublicApi(unittest.TestCase):
             Cosine(1),
             SorensenDice(1),
             OverlapCoefficient(1),
+            Tversky(1),
+            Tanimoto(1),
         ):
             self.assertIsInstance(shingle_metric, ShingleBased)
+
+        self.assertIsInstance(Tanimoto(1), MetricStringDistance)
+        self.assertIsInstance(Bag(), MetricStringDistance)
+        self.assertIsInstance(Bag(), StringDistance)
+        self.assertNotIsInstance(Bag(), StringSimilarity)
+        for normalized_metric in (
+            Tversky(1),
+            Tanimoto(1),
+            MongeElkan(),
+            RatcliffObershelp(),
+            MLIPNS(),
+            StrCmp95(),
+        ):
+            self.assertIsInstance(normalized_metric, NormalizedStringSimilarity)
+            self.assertIsInstance(normalized_metric, NormalizedStringDistance)
+            self.assertIsInstance(normalized_metric, StringSimilarity)
+
+        self.assertNotIsInstance(NeedlemanWunsch(), StringDistance)
+        self.assertNotIsInstance(SmithWaterman(), StringDistance)
+        self.assertNotIsInstance(Gotoh(), StringDistance)
+        self.assertNotIsInstance(NormalizedCompressionDistance(), StringDistance)
 
         self.assertNotIsInstance(SIFT4(), StringDistance)
 
@@ -180,6 +254,7 @@ class TestPublicApi(unittest.TestCase):
         self.assertIsInstance(QGram(2).distance("ab", "ac"), int)
         self.assertIsInstance(QGram(2).distance("ab", "ab"), float)
         self.assertIsInstance(SIFT4().distance("hello", "hallo"), int)
+        self.assertIsInstance(Bag().distance("ab", "ac"), int)
 
     def test_public_attributes(self):
         ngram = NGram(2)
@@ -205,6 +280,41 @@ class TestPublicApi(unittest.TestCase):
         self.assertEqual(3, options.options["maxdistance"])
         self.assertTrue(callable(options.options["tokenizer"]))
 
+        tversky = Tversky(2, 0.5, 2.0)
+        self.assertEqual(2, tversky.get_k())
+        self.assertEqual(2, tversky.k)
+        self.assertEqual(0.5, tversky.alpha)
+        self.assertEqual(2.0, tversky.beta)
+        self.assertEqual({"AB": 1, "BC": 1}, tversky.get_profile("ABC"))
+
+        tanimoto = Tanimoto(2)
+        self.assertEqual(2, tanimoto.get_k())
+        self.assertEqual(2, tanimoto.k)
+
+        monge_elkan = MongeElkan(symmetric=True, inner="normalized_levenshtein")
+        self.assertTrue(monge_elkan.symmetric)
+        self.assertEqual("normalized_levenshtein", monge_elkan.inner)
+
+        mlipns = MLIPNS(0.5, 3)
+        self.assertEqual(0.5, mlipns.threshold)
+        self.assertEqual(3, mlipns.max_mismatches)
+
+        self.assertFalse(StrCmp95().long_strings)
+        self.assertTrue(StrCmp95(long_strings=True).long_strings)
+
+        needleman_wunsch = NeedlemanWunsch(2.0, -1.0, 3.0)
+        self.assertEqual(2.0, needleman_wunsch.match_score)
+        self.assertEqual(-1.0, needleman_wunsch.mismatch_score)
+        self.assertEqual(3.0, needleman_wunsch.gap_cost)
+
+        gotoh = Gotoh(2.0, -1.0, 3.0, 0.25)
+        self.assertEqual(2.0, gotoh.match_score)
+        self.assertEqual(-1.0, gotoh.mismatch_score)
+        self.assertEqual(3.0, gotoh.gap_open)
+        self.assertEqual(0.25, gotoh.gap_extend)
+
+        self.assertEqual("rle", NormalizedCompressionDistance().compressor)
+
     def test_native_module_path(self):
         self.assertEqual("strsimpy.levenshtein", Levenshtein.__module__)
         self.assertEqual("strsimpy.jaro_winkler", JaroWinkler.__module__)
@@ -216,6 +326,20 @@ class TestPublicApi(unittest.TestCase):
         self.assertEqual("strsimpy.string_distance", StringDistance.__module__)
         self.assertEqual("strsimpy.string_similarity", StringSimilarity.__module__)
         self.assertEqual("strsimpy.shingle_based", ShingleBased.__module__)
+        self.assertEqual("strsimpy.tversky", Tversky.__module__)
+        self.assertEqual("strsimpy.tanimoto", Tanimoto.__module__)
+        self.assertEqual("strsimpy.bag", Bag.__module__)
+        self.assertEqual("strsimpy.monge_elkan", MongeElkan.__module__)
+        self.assertEqual("strsimpy.mlipns", MLIPNS.__module__)
+        self.assertEqual("strsimpy.strcmp95", StrCmp95.__module__)
+        self.assertEqual("strsimpy.ratcliff_obershelp", RatcliffObershelp.__module__)
+        self.assertEqual("strsimpy.needleman_wunsch", NeedlemanWunsch.__module__)
+        self.assertEqual("strsimpy.smith_waterman", SmithWaterman.__module__)
+        self.assertEqual("strsimpy.gotoh", Gotoh.__module__)
+        self.assertEqual(
+            "strsimpy.normalized_compression_distance",
+            NormalizedCompressionDistance.__module__,
+        )
 
 
 if __name__ == "__main__":

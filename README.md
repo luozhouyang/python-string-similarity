@@ -23,8 +23,15 @@ A library implementing different string similarity and distance measures. A doze
   - [Damerau-Levenshtein](#damerau-levenshtein)
   - [Optimal String Alignment](#optimal-string-alignment)
   - [Jaro-Winkler](#jaro-winkler)
+  - [Strcmp95](#strcmp95)
+  - [MLIPNS](#mlipns)
   - [Longest Common Subsequence](#longest-common-subsequence)
   - [Metric Longest Common Subsequence](#metric-longest-common-subsequence)
+  - [Ratcliff-Obershelp](#ratcliff-obershelp)
+  - [Sequence alignment](#sequence-alignment)
+    - [Needleman-Wunsch](#needleman-wunsch)
+    - [Smith-Waterman](#smith-waterman)
+    - [Gotoh](#gotoh)
   - [N-Gram](#n-gram)
   - [Shingle (n-gram) based algorithms](#shingle-n-gram-based-algorithms)
     - [Q-Gram](#q-gram)
@@ -32,6 +39,13 @@ A library implementing different string similarity and distance measures. A doze
     - [Jaccard index](#jaccard-index)
     - [Sorensen-Dice coefficient](#sorensen-dice-coefficient)
     - [Overlap coefficient (i.e., Szymkiewicz-Simpson)](#overlap-coefficient-ie-szymkiewicz-simpson)
+    - [Tversky index](#tversky-index)
+    - [Tanimoto similarity](#tanimoto-similarity)
+  - [Token-based algorithms](#token-based-algorithms)
+    - [Bag distance](#bag-distance)
+    - [Monge-Elkan](#monge-elkan)
+  - [Normalized compression distance](#normalized-compression-distance)
+  - [Semantics, limitations and divergences](#semantics-limitations-and-divergences)
   - [Experimental](#experimental)
     - [SIFT4](#sift4)
   - [Development](#development)
@@ -65,9 +79,12 @@ All public classes can be imported from the package root:
 ```python
 from strsimpy import (
     Levenshtein, NormalizedLevenshtein, WeightedLevenshtein,
-    Damerau, OptimalStringAlignment, JaroWinkler,
-    LongestCommonSubsequence, MetricLCS, NGram,
-    QGram, Cosine, Jaccard, SorensenDice, OverlapCoefficient, SIFT4,
+    Damerau, OptimalStringAlignment, JaroWinkler, StrCmp95, MLIPNS,
+    LongestCommonSubsequence, MetricLCS, RatcliffObershelp,
+    NeedlemanWunsch, SmithWaterman, Gotoh,
+    NGram, QGram, Cosine, Jaccard, SorensenDice, OverlapCoefficient,
+    Tversky, Tanimoto, Bag, MongeElkan,
+    NormalizedCompressionDistance, SIFT4,
 )
 ```
 
@@ -101,14 +118,25 @@ The main characteristics of each implemented algorithm are presented below. The 
 | [Damerau-Levenshtein](#damerau-levenshtein) <sup>3</sup> 	|distance 				| No 			| Yes 		| 	      | O(m*n) <sup>1</sup> |  |
 | [Optimal String Alignment](#optimal-string-alignment) <sup>3</sup> |distance | No 			| No 		| 	      | O(m*n) <sup>1</sup> |  |
 | [Jaro-Winkler](#jaro-winkler) 		|similarity<br>distance	| Yes  			| No 		| 	      | O(m*n) | typo correction |
+| [Strcmp95](#strcmp95) 		|similarity<br>distance	| Yes  			| No 		| 	      | O(m*n) | US Census name matching |
+| [MLIPNS](#mlipns) 		|similarity<br>distance	| Yes  			| No 		| 	      | O(max(m,n)) | product-name matching |
 | [Longest Common Subsequence](#longest-common-subsequence) 		|distance 				| No 			| No 		| 	      | O(m*n) <sup>1,2</sup> | diff utility, GIT reconciliation |
 | [Metric Longest Common Subsequence](#metric-longest-common-subsequence) |distance   			| Yes 			| Yes  		| 	      | O(m*n) <sup>1,2</sup> |  |
+| [Ratcliff-Obershelp](#ratcliff-obershelp) 		|similarity<br>distance 	| Yes 			| No 		| 	      | O(m*n*min(m,n)) worst | Gestalt pattern matching |
+| [Needleman-Wunsch](#needleman-wunsch) 		|score 	| No 			| No 		| Alignment | O(m*n) | global alignment |
+| [Smith-Waterman](#smith-waterman) 		|score 	| No 			| No 		| Alignment | O(m*n) | local alignment |
+| [Gotoh](#gotoh) 		|score 	| No 			| No 		| Alignment | O(m*n) | affine-gap alignment |
 | [N-Gram](#n-gram)	 				|distance				| Yes  			| No 		| 	      | O(m*n) |  |
 | [Q-Gram](#q-gram) 				|distance  			 	| No  			| No 		| Profile | O(m+n) |  |
 | [Cosine similarity](#cosine-similarity) 				|similarity<br>distance | Yes  			| No  		| Profile | O(m+n) |  |
 | [Jaccard index](#jaccard-index)				|similarity<br>distance | Yes  			| Yes  		| Set	  | O(m+n) |  |
 | [Sorensen-Dice coefficient](#sorensen-dice-coefficient) 	|similarity<br>distance | Yes 			| No 		| Set	  | O(m+n) |  |
 | [Overlap coefficient](#overlap-coefficient-ie-szymkiewicz-simpson) 	|similarity<br>distance | Yes 			| No 		| Set	  | O(m+n) |  |
+| [Tversky index](#tversky-index) 	|similarity<br>distance | Yes 			| No 		| Set	  | O(m+n) | asymmetric set similarity |
+| [Tanimoto similarity](#tanimoto-similarity) 	|similarity<br>distance | Yes 			| Yes 		| Set	  | O(m+n) | binary fingerprints |
+| [Bag distance](#bag-distance) 	|distance | No 			| Yes 		| Multiset	  | O(m+n) | cheap filter for edit distance |
+| [Monge-Elkan](#monge-elkan) 	|similarity<br>distance | Yes 			| No 		| Token	  | O(\|A\|*\|B\|*L²) | record linkage |
+| [Normalized compression distance](#normalized-compression-distance) 	|distance | No 			| No 		| Compression	  | O(m+n) for RLE | compressor-based similarity |
 
 [1] In this library, Levenshtein edit distance, LCS distance and their sibblings are computed using the **dynamic programming** method, which has a cost O(m.n). For Levenshtein distance, the algorithm is sometimes called **Wagner-Fischer algorithm** ("The string-to-string correction problem", 1974). The original algorithm uses a matrix of size m x n to store the Levenshtein distance between string prefixes.
 
@@ -292,6 +320,76 @@ will produce:
 0.8962962962962963
 ```
 
+## Strcmp95
+Strcmp95 is the string comparison routine used by the US Census Bureau
+(Winkler, 1990). It is a Jaro-Winkler variant that also gives partial credit
+for character pairs that are common OCR or phonetic confusions (`0`/`O`,
+`1`/`I`, `A`/`E`, `B`/`V`, ...).
+
+The calculator first strips surrounding whitespace and uppercases both inputs.
+The result lies in [0.0, 1.0] and the distance is `1 - similarity`.
+
+```python
+from strsimpy.strcmp95 import StrCmp95
+
+strcmp95 = StrCmp95()
+print(strcmp95.similarity('MARTHA', 'MARHTA'))
+print(strcmp95.similarity('DWAYNE', 'DUANE'))
+print(strcmp95.similarity('DIXON', 'DICKSONX'))
+```
+
+will produce:
+
+```
+0.9611111111111111
+0.873
+0.8393333333333334
+```
+
+Limitations:
+- Partial credit is limited to the ASCII ranges used by the original C
+  implementation; non-ASCII characters can still match exactly but never
+  receive confusion-table credit (`Ä` vs `A` scores 0).
+- Unicode uppercasing is applied per code point using Rust's Unicode tables,
+  which may differ from Python's `str.upper()` for a handful of exotic code
+  points. Common cases such as `ß` -> `SS` behave identically.
+- The confusion table only applies when at least one exact match exists, so
+  `('O', '0')` scores 0 even though the table contains that pair.
+- `long_strings=True` enables the extra long-string adjustment of the original
+  algorithm.
+
+## MLIPNS
+MLIPNS (Modified Language-Independent Product Name Search) is a binary
+similarity measure from product-name matching (Shannaq & Alexandrov, 2010).
+It compares strings using a Hamming-style distance that tolerates different
+lengths, then allows up to `max_mismatches` character removals while the
+mismatch ratio stays below `threshold`.
+
+```python
+from strsimpy.mlipns import MLIPNS
+
+mlipns = MLIPNS()
+print(mlipns.similarity('abcg', 'abcdeg'))
+print(mlipns.similarity('abcg', 'abcdefg'))
+print(mlipns.similarity('ab', 'cd'))
+```
+
+will produce:
+
+```
+1.0
+0.0
+1.0
+```
+
+Limitations:
+- The result is always 0 or 1, and `distance` is `1 - similarity`; it is not a
+  metric.
+- The measure is deliberately permissive for short strings (`'ab'` vs `'cd'`
+  is considered similar). Do not use it as a general-purpose similarity.
+- `threshold` must be between 0 and 1. `max_mismatches` is the number of extra
+  comparison rounds after the first one.
+
 ## Longest Common Subsequence
 
 The longest common subsequence (LCS) problem consists in finding the longest subsequence common to two (or more) sequences. It differs from problems of finding common substrings: unlike substrings, subsequences are not required to occupy consecutive positions within the original sequences.
@@ -354,6 +452,133 @@ will produce:
 0.19999999999999996
 ```
 
+## Ratcliff-Obershelp
+Ratcliff-Obershelp (Gestalt pattern matching) repeatedly finds the longest
+common substring, recurses on the parts to its left and right, and returns
+`2 * matched / (len(s0) + len(s1))`. It is the algorithm behind Python's
+`difflib.SequenceMatcher.ratio()`.
+
+```python
+from strsimpy.ratcliff_obershelp import RatcliffObershelp
+
+ratcliff = RatcliffObershelp()
+print(ratcliff.similarity('abcd', 'bcde'))
+print(ratcliff.similarity('bcd', 'aadcbbddd'))
+print(ratcliff.similarity('aadcbbddd', 'bcd'))
+```
+
+will produce:
+
+```
+0.75
+0.3333333333333333
+0.16666666666666666
+```
+
+Limitations:
+- Ties between equally long common substrings are resolved like Python's
+  `difflib`: earliest start in the first string, then earliest start in the
+  second. This means the measure is **not guaranteed to be symmetric** on
+  inputs with repeated patterns, as the last two example values show.
+- Whitespace is not normalized; spaces count as ordinary characters.
+- It is not a metric.
+- The worst-case cost is O(m*n*min(m,n)); the implementation uses an explicit
+  stack, so long repetitive inputs do not overflow the call stack.
+
+## Sequence alignment
+`NeedlemanWunsch`, `SmithWaterman` and `Gotoh` expose sequence-alignment
+**scores**, not distances. They provide:
+
+- `score(s0, s1)`: the optimal alignment score as a float.
+- `alignment(s0, s1)`: a list of `(op, source, target)` tuples, where `op` is
+  `"match"`, `"substitute"`, `"insert"` or `"delete"`. Indels use an empty
+  string for the absent character.
+
+The default scoring is `match_score=1.0`, `mismatch_score=-1.0` and
+`gap_cost=1.0`. Scores may be negative; no normalized distance or similarity
+is defined for these classes.
+
+`score()` only keeps rolling rows (O(min(m,n)) memory), while `alignment()`
+builds the full matrix for traceback (O(m*n) memory) and uses a deterministic
+tie-breaking order.
+
+### Needleman-Wunsch
+Global alignment with a linear gap penalty. Every character of both strings is
+either aligned or gapped.
+
+```python
+from strsimpy.needleman_wunsch import NeedlemanWunsch
+
+nw = NeedlemanWunsch()
+print(nw.score('GATTACA', 'GCATGCU'))
+print(nw.score('', 'abc'))
+print(nw.alignment('CAT', 'CUT'))
+```
+
+will produce:
+
+```
+0.0
+-3.0
+[('match', 'C', 'C'), ('substitute', 'A', 'U'), ('match', 'T', 'T')]
+```
+
+### Smith-Waterman
+Local alignment: the score is the maximum cell of the dynamic-programming
+matrix, and the alignment covers the best matching substrings only. It is
+always non-negative.
+
+```python
+from strsimpy.smith_waterman import SmithWaterman
+
+sw = SmithWaterman()
+print(sw.score('AGACTAGTTAC', 'CGAGACGT'))
+print(sw.score('abc', 'xyz'))
+```
+
+will produce:
+
+```
+4.0
+0.0
+```
+
+Note: some reference implementations, including TextDistance, return the
+bottom-right cell instead of the maximum and therefore report 1.0 for the
+first example. This library uses the correct local-alignment score.
+
+### Gotoh
+Global alignment with affine gap penalties. A gap of length `L` costs
+`gap_open + (L - 1) * gap_extend` (defaults `gap_open=1.0`,
+`gap_extend=0.5`).
+
+```python
+from strsimpy.gotoh import Gotoh
+
+gotoh = Gotoh()
+print(gotoh.score('GATTACA', 'GCATGCU'))
+print(gotoh.score('', 'abc'))
+print(gotoh.score('a', 'aaaa'))
+```
+
+will produce:
+
+```
+0.0
+-2.0
+-1.0
+```
+
+Limitations:
+- Only a single match score and mismatch score are supported; arbitrary
+  substitution matrices are not exposed yet.
+- `gap_extend=0` does **not** reduce to Needleman-Wunsch's linear gap: a whole
+  gap run then costs `gap_open` once, while a linear alignment charges
+  `gap_cost` per gap character.
+- Empty strings are handled explicitly (unlike TextDistance, which raises
+  `IndexError` for Gotoh with an empty input).
+- `alignment()` emits one op per gap character; consecutive indels are not
+  grouped into gap runs.
 
 ## N-Gram
 
@@ -441,6 +666,214 @@ Very similar to Jaccard and Sorensen-Dice measures, but this time the similarity
 
 Distance is computed as 1 - similarity.
 
+### Tversky index
+The Tversky index generalizes Jaccard and Dice:
+
+```
+|A ∩ B| / (|A ∩ B| + alpha * |A \ B| + beta * |B \ A|)
+```
+
+The inputs are converted to **sets** of k-shingles (the same profiles used by
+Jaccard), so repeated shingles are counted once. `alpha=beta=1` is the Jaccard
+index; `alpha=beta=0.5` is the Sorensen-Dice coefficient.
+
+```python
+from strsimpy.tversky import Tversky
+
+print(Tversky(1, 1.0, 1.0).similarity('abc', 'bcd'))
+print(Tversky(1, 1.0, 0.0).similarity('abc', 'ab'))
+print(Tversky(1, 1.0, 0.0).similarity('ab', 'abc'))
+```
+
+will produce:
+
+```
+0.5
+0.6666666666666666
+1.0
+```
+
+Limitations:
+- The index is asymmetric when `alpha != beta`; the last two values above are
+  the two directions of the same pair.
+- This is the standard set-based definition. TextDistance counts duplicate
+  shingles (a multiset), so results differ on inputs such as `('aaa', 'aa')`.
+- `alpha` and `beta` must be finite, non-negative and not both zero.
+
+### Tanimoto similarity
+For binary/set vectors the Tanimoto similarity is the Jaccard index:
+
+```
+|A ∩ B| / |A ∪ B|
+```
+
+`Tanimoto(k)` is therefore equivalent to `Jaccard(k)` and its distance is
+`1 - similarity` (a metric).
+
+```python
+from strsimpy.tanimoto import Tanimoto
+
+tanimoto = Tanimoto(2)
+print(tanimoto.similarity('night', 'nacht'))
+print(tanimoto.distance('night', 'nacht'))
+```
+
+will produce:
+
+```
+0.14285714285714285
+0.8571428571428572
+```
+
+Limitations:
+- TextDistance's `Tanimoto` returns `log2(Jaccard)`, which produces negative
+  similarities and `-inf` for disjoint inputs. This library deliberately does
+  not follow that non-standard behaviour.
+- Only the set/binary definition is implemented; the extended real-valued
+  count-vector variant is not exposed.
+
+## Token-based algorithms
+The following metrics compare whitespace-separated tokens (or characters, for
+Bag). They operate on Unicode code points and do not use the shingle profile.
+
+### Bag distance
+Bag distance is the maximum multiset difference:
+
+```
+max(|A \ B|, |B \ A|)
+```
+
+which equals `max(len(s0), len(s1)) - |A ∩ B|` for character multisets. It is a
+metric and a cheap lower bound/filter for edit distance.
+
+```python
+from strsimpy.bag import Bag
+
+bag = Bag()
+print(bag.distance('qwe', 'ewq'))
+print(bag.distance('qwe', 'rtys'))
+print(bag.distance('', 'abc'))
+```
+
+will produce:
+
+```
+0
+4
+3
+```
+
+Limitations:
+- Operates on characters, not words, and does not normalize whitespace.
+- Only `distance()` is provided. The measure is a distance, not a normalized
+  similarity; use `max(len(s0), len(s1))` to normalize it if needed.
+
+### Monge-Elkan
+Monge-Elkan compares two token sequences with a secondary string similarity:
+
+```
+ME(A, B) = (1 / |A|) * sum over a in A of max over b in B of sim_inner(a, b)
+```
+
+`similarity(s0, s1)` splits both strings on Python-style whitespace. The
+secondary similarity is `"jaro_winkler"` by default; `"normalized_levenshtein"`
+is also available. `symmetric=True` averages `ME(A, B)` and `ME(B, A)`.
+
+```python
+from strsimpy.monge_elkan import MongeElkan
+
+monge_elkan = MongeElkan()
+print(monge_elkan.similarity('Niall', 'Neal'))
+print(monge_elkan.similarity('a b', 'b c'))
+print(MongeElkan(symmetric=True).similarity('a b', 'a'))
+```
+
+will produce:
+
+```
+0.8049999999999999
+0.5
+0.75
+```
+
+Limitations:
+- Tokenization is whitespace-based only; pass pre-tokenized text by joining
+  tokens with spaces, or split/join around the call.
+- The default measure is asymmetric, like the original Monge-Elkan method.
+  Use `symmetric=True` when a symmetric score is required.
+- Both token lists being empty (including whitespace-only inputs) yields
+  similarity 1; one empty token list yields 0.
+- TextDistance's multi-token implementation divides by `|A|^2`, which only
+  matches the standard formula for single-token inputs. This library uses the
+  standard formula.
+
+## Normalized compression distance
+Normalized compression distance (NCD) compares the compressed sizes of the two
+inputs and their concatenation:
+
+```
+(C(s0 + s1) - min(C(s0), C(s1))) / max(C(s0), C(s1))
+```
+
+The two concatenation orders are evaluated and the smaller compressed size is
+used, which makes the measure symmetric. Only a run-length encoder (RLE) is
+currently available.
+
+```python
+from strsimpy.normalized_compression_distance import NormalizedCompressionDistance
+
+ncd = NormalizedCompressionDistance()
+print(ncd.distance('aaaa', 'aaab'))
+print(ncd.distance('abc', 'abc'))
+print(ncd.distance('', 'abc'))
+```
+
+will produce:
+
+```
+0.3333333333333333
+1.0
+1.0
+```
+
+Limitations:
+- Only the `"rle"` compressor is implemented; zlib, bz2 and lzma are not
+  shipped, to keep the Rust core dependency-free.
+- Values are compressor-dependent. **Identical strings do not necessarily
+  score 0** (RLE gives 1.0 for `'abc'` vs `'abc'`, but 0.0 for `'aaa'` vs
+  `'aaa'`), and values are not guaranteed to lie in [0, 1].
+- RLE operates on Unicode code points and measures the compressed size in
+  characters, not bytes.
+- Only `distance()` is provided.
+
+## Semantics, limitations and divergences
+This section collects the deliberate choices that differ from other
+implementations (notably TextDistance 4.6.2):
+
+- **Tversky** uses k-shingle **sets**; TextDistance uses multisets.
+- **Tanimoto** is the standard set measure (equal to Jaccard); TextDistance
+  applies `log2` and can return `-inf`.
+- **Ratcliff-Obershelp** follows `difflib`'s tie-breaking (earliest start in
+  the first string, then the second), so it can be asymmetric on repeated
+  patterns. Whitespace is not normalized.
+- **MLIPNS** is a binary product-name heuristic, not a general similarity, and
+  is very permissive on short inputs.
+- **StrCmp95** strips surrounding whitespace and uppercases both
+  inputs. Confusion-table credit is ASCII-only and requires at least one exact
+  match. Unicode uppercase tables can differ from Python's for exotic code
+  points.
+- **Monge-Elkan** uses whitespace tokenization, a bounded inner similarity
+  (`jaro_winkler` or `normalized_levenshtein`), and the standard formula; it
+  is asymmetric by default.
+- **Bag** is character-based and exposes only `distance()`.
+- **Needleman-Wunsch, Smith-Waterman and Gotoh** expose raw alignment
+  **scores**, not distances or normalized similarities. Scores may be
+  negative. Default scoring is match=+1, mismatch=-1, gap=1
+  (`Gotoh` gap_open=1, gap_extend=0.5). Smith-Waterman returns the maximum
+  matrix cell rather than the bottom-right cell.
+- **Normalized compression distance** uses RLE only, is compressor-dependent,
+  and identical inputs are not guaranteed to score 0.
+
 ## Experimental
 
 ### SIFT4
@@ -497,6 +930,14 @@ release workflow builds abi3 wheels for Linux, macOS and Windows and publishes
 them to PyPI together with the source distribution.
 
 ## Changelog
+
+### Unreleased
+- Added token/set metrics: `Tversky`, `Tanimoto`, `Bag` and `MongeElkan`.
+- Added edit-based metrics: `MLIPNS` and `StrCmp95`.
+- Added `RatcliffObershelp` with difflib-compatible tie-breaking.
+- Added sequence alignment scores: `NeedlemanWunsch`, `SmithWaterman` and
+  `Gotoh` (score + alignment path).
+- Added `NormalizedCompressionDistance` with an RLE compressor.
 
 ### 0.4.4
 - Added `OptimalStringAlignment.alignment()`, which returns the edit

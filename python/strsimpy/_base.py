@@ -10,20 +10,27 @@ from abc import ABCMeta
 
 from . import _strsimpy
 from ._strsimpy import (
+    Bag,
     Cosine,
     Damerau,
     Jaccard,
     JaroWinkler,
     Levenshtein,
     LongestCommonSubsequence,
+    MLIPNS,
     MetricLCS,
+    MongeElkan,
     NGram,
     NormalizedLevenshtein,
     OptimalStringAlignment,
     OverlapCoefficient,
     QGram,
+    RatcliffObershelp,
     SIFT4Options,
     SorensenDice,
+    StrCmp95,
+    Tanimoto,
+    Tversky,
     WeightedLevenshtein,
 )
 
@@ -79,11 +86,14 @@ StringDistance.register(OptimalStringAlignment)
 StringDistance.register(WeightedLevenshtein)
 StringDistance.register(QGram)
 StringDistance.register(LongestCommonSubsequence)
+StringDistance.register(Bag)
 StringDistance.register(SIFT4Options)
 
 MetricStringDistance.register(Levenshtein)
 MetricStringDistance.register(Damerau)
 MetricStringDistance.register(Jaccard)
+MetricStringDistance.register(Bag)
+MetricStringDistance.register(Tanimoto)
 MetricStringDistance.register(MetricLCS)
 MetricStringDistance.register(SIFT4Options)
 
@@ -95,6 +105,12 @@ NormalizedStringDistance.register(Jaccard)
 NormalizedStringDistance.register(Cosine)
 NormalizedStringDistance.register(SorensenDice)
 NormalizedStringDistance.register(OverlapCoefficient)
+NormalizedStringDistance.register(Tversky)
+NormalizedStringDistance.register(Tanimoto)
+NormalizedStringDistance.register(MongeElkan)
+NormalizedStringDistance.register(RatcliffObershelp)
+NormalizedStringDistance.register(MLIPNS)
+NormalizedStringDistance.register(StrCmp95)
 
 StringSimilarity.register(NormalizedLevenshtein)
 StringSimilarity.register(JaroWinkler)
@@ -102,6 +118,12 @@ StringSimilarity.register(Jaccard)
 StringSimilarity.register(Cosine)
 StringSimilarity.register(SorensenDice)
 StringSimilarity.register(OverlapCoefficient)
+StringSimilarity.register(Tversky)
+StringSimilarity.register(Tanimoto)
+StringSimilarity.register(MongeElkan)
+StringSimilarity.register(RatcliffObershelp)
+StringSimilarity.register(MLIPNS)
+StringSimilarity.register(StrCmp95)
 
 NormalizedStringSimilarity.register(NormalizedLevenshtein)
 NormalizedStringSimilarity.register(JaroWinkler)
@@ -109,12 +131,20 @@ NormalizedStringSimilarity.register(Jaccard)
 NormalizedStringSimilarity.register(Cosine)
 NormalizedStringSimilarity.register(SorensenDice)
 NormalizedStringSimilarity.register(OverlapCoefficient)
+NormalizedStringSimilarity.register(Tversky)
+NormalizedStringSimilarity.register(Tanimoto)
+NormalizedStringSimilarity.register(MongeElkan)
+NormalizedStringSimilarity.register(RatcliffObershelp)
+NormalizedStringSimilarity.register(MLIPNS)
+NormalizedStringSimilarity.register(StrCmp95)
 
 ShingleBased.register(QGram)
 ShingleBased.register(Cosine)
 ShingleBased.register(Jaccard)
 ShingleBased.register(SorensenDice)
 ShingleBased.register(OverlapCoefficient)
+ShingleBased.register(Tversky)
+ShingleBased.register(Tanimoto)
 
 __all__ = [
     "MetricStringDistance",

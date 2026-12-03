@@ -10,6 +10,7 @@ dist/
 pystrsim.egg-info/
 strsim.egg-info/
 .pytest_cache/
+.claude/
 .maturin/
 .coverage
 htmlcov/
