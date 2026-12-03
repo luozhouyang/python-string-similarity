@@ -54,6 +54,9 @@ Rust unit tests live beside their implementations in `crates/strsimpy-core/src`.
 | Format Python code | `black python tests` |
 | Verify Python formatting | `black --check python tests` |
 | Check `__all__` ordering | `ruff check --select RUF022 python tests` |
+| Build the docs site | `cd docs && pnpm run build` |
+| Check the docs site | `cd docs && pnpm run check:docs` |
+| Lint the docs site | `cd docs && pnpm run lint:docs` |
 
 Black is configured for 88-column lines in `pyproject.toml`. Ruff's `RUF022` rule checks that `__all__` lists are sorted. CI runs the formatting and ordering checks, along with the Rust and Python test suites.
 
@@ -65,14 +68,18 @@ The `-D warnings` flag turns every Clippy warning into a failure. Fix warnings l
 
 - Add a Rust unit test for algorithm behavior and a Python test when the public API changes.
 - Keep the public Python API and the historical import paths stable.
-- Document user-facing behavior changes and limitations in `README.md` and the relevant docs page.
+- Document user-facing behavior changes and limitations in `README.md`, the
+  relevant docs page under `docs/src/content/docs/`, and the docs changelog
+  when the release is user-visible.
 - Run the test, formatting and lint commands above before submitting a pull request.
 - For algorithms with deliberate semantic choices, explain the expected results in the test or documentation.
 
 ## Release flow
 
 1. Bump `workspace.package.version` in the root `Cargo.toml` and refresh `Cargo.lock`.
-2. Update the changelog in `README.md` and any affected documentation.
+2. Update the changelog in `README.md`,
+   `docs/src/content/docs/reference/changelog.mdx` and any affected
+   documentation.
 3. Run the full check suite and, optionally, build artifacts locally:
 
    ```bash
