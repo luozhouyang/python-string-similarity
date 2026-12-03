@@ -111,6 +111,32 @@ impl OptimalStringAlignment {
             core::optimal_string_alignment::distance(s0, s1),
         )
     }
+
+    fn alignment(&self, s0: &str, s1: &str) -> Vec<(String, String, String)> {
+        let a: Vec<char> = s0.chars().collect();
+        let b: Vec<char> = s1.chars().collect();
+        core::optimal_string_alignment::alignment(s0, s1)
+            .into_iter()
+            .map(|op| match op {
+                core::optimal_string_alignment::EditOp::Insert { target } => {
+                    ("insert".to_string(), String::new(), b[target].to_string())
+                }
+                core::optimal_string_alignment::EditOp::Delete { source } => {
+                    ("delete".to_string(), a[source].to_string(), String::new())
+                }
+                core::optimal_string_alignment::EditOp::Substitute { source, target } => (
+                    "substitute".to_string(),
+                    a[source].to_string(),
+                    b[target].to_string(),
+                ),
+                core::optimal_string_alignment::EditOp::Transpose { source, target } => (
+                    "transpose".to_string(),
+                    [a[source], a[source + 1]].into_iter().collect(),
+                    [b[target], b[target + 1]].into_iter().collect(),
+                ),
+            })
+            .collect()
+    }
 }
 
 #[pyclass(module = "strsimpy.jaro_winkler")]
