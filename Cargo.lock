@@ -103,11 +103,11 @@ dependencies = [
 
 [[package]]
 name = "strsimpy-core"
-version = "0.4.4"
+version = "0.5.0"
 
 [[package]]
 name = "strsimpy-py"
-version = "0.4.4"
+version = "0.5.0"
 dependencies = [
  "pyo3",
  "strsimpy-core",

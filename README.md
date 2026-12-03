@@ -931,13 +931,17 @@ them to PyPI together with the source distribution.
 
 ## Changelog
 
-### Unreleased
+### 0.5.0
 - Added token/set metrics: `Tversky`, `Tanimoto`, `Bag` and `MongeElkan`.
 - Added edit-based metrics: `MLIPNS` and `StrCmp95`.
 - Added `RatcliffObershelp` with difflib-compatible tie-breaking.
 - Added sequence alignment scores: `NeedlemanWunsch`, `SmithWaterman` and
   `Gotoh` (score + alignment path).
 - Added `NormalizedCompressionDistance` with an RLE compressor.
+- Documented semantics, limitations and divergences from TextDistance,
+  including set semantics for Tversky, the standard Tanimoto definition,
+  asymmetric Ratcliff-Obershelp tie-breaking, raw alignment score APIs and
+  the RLE-only compressor.
 
 ### 0.4.4
 - Added `OptimalStringAlignment.alignment()`, which returns the edit
