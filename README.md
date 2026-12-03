@@ -498,6 +498,11 @@ them to PyPI together with the source distribution.
 
 ## Changelog
 
+### 0.4.4
+- Added `OptimalStringAlignment.alignment()`, which returns the edit
+  operations (`insert`, `delete`, `substitute`, `transpose`) behind the
+  distance score as `(op, source, target)` tuples (#48).
+
 ### 0.4.3
 - Fixed `Jaccard` returning `NaN` when whitespace normalization removed every
   shingle from both inputs; similarity is now 0 and distance is 1 in that case
