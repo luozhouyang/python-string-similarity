@@ -1,0 +1,58 @@
+---
+title: Guides
+description: Choose a string measure, interpret its scores, and plan for performance with strsimpy 0.5.0.
+sidebar:
+  group:
+    label: Guides
+  order: 1
+---
+
+The algorithm pages explain how each measure works. These guides cover the
+decisions around them: which measure to reach for, what the numbers mean when
+implementations disagree, and where the time and memory go.
+
+<CardGrid>
+  <Card title="Choosing an algorithm" icon="ph:signpost" href="/guides/choosing-an-algorithm/">
+    Start from the task, then narrow the choice by output type, normalization and metric status.
+  </Card>
+  <Card title="Semantics and divergences" icon="ph:scales" href="/guides/compatibility/">
+    Read the deliberate differences from TextDistance and other implementations, measure by measure.
+  </Card>
+  <Card title="Performance" icon="ph:gauge" href="/guides/performance/">
+    Review complexity and memory by family, profile reuse, and Unicode code-point semantics.
+  </Card>
+</CardGrid>
+
+## What these guides assume
+
+- The examples target `strsimpy` 0.5.0 on Python 3.10 or newer.
+- Classes are imported from the package root. The historical per-module imports,
+  such as `from strsimpy.levenshtein import Levenshtein`, also work.
+- Outputs shown in comments and result blocks were produced by 0.5.0. Floating
+  point values are printed at full precision, so some are mathematically exact
+  fractions and some are their nearest binary representations.
+
+## A quick map
+
+| If you need to... | Read... |
+| --- | --- |
+| Pick a measure for typo correction, edit counts, set similarity, tokens, alignment, compression or diff-style matching | [Choosing an algorithm](/guides/choosing-an-algorithm/) |
+| Understand why a score differs from TextDistance, or what a negative alignment score or a non-zero identical-string NCD means | [Semantics and divergences](/guides/compatibility/) |
+| Decide between `score()` and `alignment()`, cache shingle profiles, or reason about Unicode length | [Performance](/guides/performance/) |
+| Look up a constructor, return type, ABC or pickle guarantee | [API reference](/reference/api/) |
+| See what changed in the current release | [Changelog](/reference/changelog/) |
+
+<Aside type="note" title="Scores are not interchangeable">
+A normalized score is not automatically calibrated, and two libraries can both
+return a value between 0 and 1 for the same pair while computing different
+things. Check the definition and the documented divergences before comparing
+outputs across packages.
+</Aside>
+
+## Related reference
+
+- [API reference](/reference/api/) lists every public class, its module,
+  constructor defaults, methods, return types, ABC registrations and pickle
+  support.
+- [Changelog](/reference/changelog/) summarizes the 0.5.0 release and points to
+  the full GitHub release history.

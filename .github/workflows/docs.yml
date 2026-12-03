@@ -1,0 +1,99 @@
+name: Docs
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "docs/**"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12.25.1
+          run_install: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: docs/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: docs
+        run: pnpm install --frozen-lockfile
+
+      - name: Build site
+        working-directory: docs
+        run: pnpm run build
+
+      - name: Nimbus check
+        working-directory: docs
+        run: pnpm run check:docs
+
+      - name: Lint docs and links
+        working-directory: docs
+        run: pnpm run lint:docs
+
+      - name: Extract agent discovery files
+        if: github.event_name != 'pull_request'
+        working-directory: docs
+        run: |
+          if [ -d dist/.well-known ]; then
+            mkdir -p nimbus-discovery
+            cp -R dist/.well-known/. nimbus-discovery/
+            # The project site cannot serve origin-root discovery files;
+            # publish them from the luozhouyang.github.io repository instead.
+            rm -rf dist/.well-known
+          fi
+
+      - name: Upload agent discovery files
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: nimbus-discovery
+          path: docs/nimbus-discovery
+          if-no-files-found: ignore
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

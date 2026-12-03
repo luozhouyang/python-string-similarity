@@ -12,6 +12,7 @@ strsim.egg-info/
 .pytest_cache/
 .claude/
 .maturin/
+node_modules/
 .coverage
 htmlcov/
 *.so

@@ -1,0 +1,36 @@
+---
+title: Getting started
+description: Install strsimpy, run your first comparisons, or use the Rust core directly.
+sidebar:
+  group:
+    label: Getting started
+  order: 1
+---
+
+Choose the path that matches how you plan to use the library.
+
+<CardGrid>
+  <Card title="Installation" icon="ph:download-simple" href="/getting-started/installation/">
+    Install a prebuilt wheel or build the Rust extension from source.
+  </Card>
+  <Card title="Quickstart" icon="ph:rocket-launch" href="/getting-started/quickstart/">
+    Run five representative comparisons with exact, reproducible output.
+  </Card>
+  <Card title="Rust core" icon="ph:gear-six" href="/getting-started/rust/">
+    Add <code>strsimpy-core</code> to a Rust project and call the algorithms directly.
+  </Card>
+</CardGrid>
+
+<Aside type="tip" title="Just want to try it?">
+If you already have Python 3.10-3.13 installed, `pip install -U strsimpy` is the only prerequisite for the quickstart.
+</Aside>
+
+## What you need
+
+| Goal | Requirements |
+| --- | --- |
+| Use the Python package | Python 3.10-3.13 and `pip` |
+| Build the Python extension from source | Python 3.10-3.13, Rust 1.85+, a C compiler and `maturin` |
+| Use the Rust core only | Rust 1.85+ |
+
+The [installation guide](/getting-started/installation/) covers wheel platforms, editable installs and verification. Once the package is installed, continue with the [quickstart](/getting-started/quickstart/) or the [Rust core guide](/getting-started/rust/).
