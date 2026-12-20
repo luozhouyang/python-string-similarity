@@ -1,7 +1,7 @@
 # python-string-similarity
 
 [![CI](https://github.com/luozhouyang/python-string-similarity/actions/workflows/python-package.yml/badge.svg)](https://github.com/luozhouyang/python-string-similarity/actions/workflows/python-package.yml)
-[![Docs](https://img.shields.io/badge/docs-luozhouyang.github.io-blue)](https://luozhouyang.github.io/python-string-similarity/)
+[![Docs](https://img.shields.io/badge/docs-luozhouyang.com-blue)](https://luozhouyang.com/python-string-similarity/)
 [![PyPI version](https://badge.fury.io/py/strsimpy.svg)](https://badge.fury.io/py/strsimpy)
 [![Python](https://img.shields.io/pypi/pyversions/strsimpy.svg?style=plastic)](https://badge.fury.io/py/strsimpy)
 
@@ -10,11 +10,13 @@ Rust and exposed to Python through [PyO3](https://pyo3.rs/). It is inspired by
 [tdebatty/java-string-similarity](https://github.com/tdebatty/java-string-similarity)
 and keeps the original Python API.
 
-**Full documentation:** https://luozhouyang.github.io/python-string-similarity/
+**Full documentation:** https://luozhouyang.com/python-string-similarity/
 
 The documentation site covers installation, quick start, every algorithm,
 selection guidance, the API reference and the known limitations. This README is
-a short overview.
+a short overview. The docs source lives in the unified
+[`luozhouyang.com`](https://github.com/luozhouyang/luozhouyang.com/tree/main/src/content/docs/python-string-similarity)
+site, built with [Cloudflare Nimbus](https://nimbus-docs.com).
 
 ## Download
 
@@ -73,16 +75,16 @@ behavior:
 
 | Topic | Documentation |
 |---|---|
-| Installation and first steps | [Getting started](https://luozhouyang.github.io/python-string-similarity/getting-started/) |
-| Edit distances | [Edit distance algorithms](https://luozhouyang.github.io/python-string-similarity/algorithms/edit-distance/) |
-| Jaro-Winkler, LCS, Ratcliff-Obershelp | [Sequence similarity](https://luozhouyang.github.io/python-string-similarity/algorithms/sequence-similarity/) |
-| N-Gram, Jaccard, Tversky, Tanimoto, ... | [Shingle-based algorithms](https://luozhouyang.github.io/python-string-similarity/algorithms/shingle-based/) |
-| Bag, Monge-Elkan | [Token-based algorithms](https://luozhouyang.github.io/python-string-similarity/algorithms/token-based/) |
-| Needleman-Wunsch, Smith-Waterman, Gotoh | [Sequence alignment](https://luozhouyang.github.io/python-string-similarity/algorithms/alignment/) |
-| Normalized compression distance | [Compression](https://luozhouyang.github.io/python-string-similarity/algorithms/compression/) |
-| Choosing an algorithm | [Selection guide](https://luozhouyang.github.io/python-string-similarity/guides/choosing-an-algorithm/) |
-| Semantics and known divergences | [Compatibility guide](https://luozhouyang.github.io/python-string-similarity/guides/compatibility/) |
-| Full class and method reference | [API reference](https://luozhouyang.github.io/python-string-similarity/reference/api/) |
+| Installation and first steps | [Getting started](https://luozhouyang.com/python-string-similarity/getting-started/) |
+| Edit distances | [Edit distance algorithms](https://luozhouyang.com/python-string-similarity/algorithms/edit-distance/) |
+| Jaro-Winkler, LCS, Ratcliff-Obershelp | [Sequence similarity](https://luozhouyang.com/python-string-similarity/algorithms/sequence-similarity/) |
+| N-Gram, Jaccard, Tversky, Tanimoto, ... | [Shingle-based algorithms](https://luozhouyang.com/python-string-similarity/algorithms/shingle-based/) |
+| Bag, Monge-Elkan | [Token-based algorithms](https://luozhouyang.com/python-string-similarity/algorithms/token-based/) |
+| Needleman-Wunsch, Smith-Waterman, Gotoh | [Sequence alignment](https://luozhouyang.com/python-string-similarity/algorithms/alignment/) |
+| Normalized compression distance | [Compression](https://luozhouyang.com/python-string-similarity/algorithms/compression/) |
+| Choosing an algorithm | [Selection guide](https://luozhouyang.com/python-string-similarity/guides/choosing-an-algorithm/) |
+| Semantics and known divergences | [Compatibility guide](https://luozhouyang.com/python-string-similarity/guides/compatibility/) |
+| Full class and method reference | [API reference](https://luozhouyang.com/python-string-similarity/reference/api/) |
 
 ### Important semantics
 
@@ -99,7 +101,7 @@ behavior:
 - `NormalizedCompressionDistance` ships only an RLE compressor; values are
   compressor-dependent and identical strings need not score 0.
 
-See the [compatibility guide](https://luozhouyang.github.io/python-string-similarity/guides/compatibility/)
+See the [compatibility guide](https://luozhouyang.com/python-string-similarity/guides/compatibility/)
 for the complete list.
 
 ## Implementation
@@ -111,7 +113,6 @@ crates/strsimpy-core/   Pure Rust implementations of every algorithm
 crates/strsimpy-py/     PyO3 bindings (the strsimpy._strsimpy extension module)
 python/strsimpy/        Python package, base classes and per-module compatibility shims
 tests/                  Python integration tests
-docs/                   Nimbus documentation site (built with pnpm)
 ```
 
 All algorithms operate on Unicode scalar values (code points), matching
@@ -136,18 +137,12 @@ cargo test --workspace
 pytest
 black --check python tests
 ruff check --select RUF022 python tests
-
-# Documentation site
-cd docs
-pnpm install
-pnpm run dev
-pnpm run build
 ```
 
 CI runs the Rust checks and the Python test suite on Python 3.10-3.13. The
 release workflow builds abi3 wheels for Linux, macOS and Windows and publishes
-them to PyPI together with the source distribution. The docs workflow builds
-the Nimbus site and deploys it to GitHub Pages.
+them to PyPI together with the source distribution. Documentation is maintained
+in the unified `luozhouyang.com` repository.
 
 ## Changelog
 
@@ -161,7 +156,7 @@ the Nimbus site and deploys it to GitHub Pages.
 - Added `NormalizedCompressionDistance` with an RLE compressor.
 - Documented semantics, limitations and divergences from TextDistance.
 
-See the [documentation changelog](https://luozhouyang.github.io/python-string-similarity/reference/changelog/)
+See the [documentation changelog](https://luozhouyang.com/python-string-similarity/reference/changelog/)
 and [GitHub Releases](https://github.com/luozhouyang/python-string-similarity/releases)
 for earlier versions.
 
