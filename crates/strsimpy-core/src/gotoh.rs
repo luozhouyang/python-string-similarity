@@ -136,8 +136,12 @@ impl Gotoh {
                     .max(previous_x[j - 1])
                     .max(previous_y[j - 1])
                     + substitution;
-                current_x[j] = (previous_m[j] - open).max(previous_x[j] - extend);
-                current_y[j] = (current_m[j - 1] - open).max(current_y[j - 1] - extend);
+                current_x[j] = (previous_m[j] - open)
+                    .max(previous_x[j] - extend)
+                    .max(previous_y[j] - open);
+                current_y[j] = (current_m[j - 1] - open)
+                    .max(current_y[j - 1] - extend)
+                    .max(current_x[j - 1] - open);
             }
 
             std::mem::swap(&mut previous_m, &mut current_m);
@@ -157,7 +161,8 @@ impl Gotoh {
     /// Ties are resolved deterministically. The final cell prefers the `M`
     /// state, then `X` (a gap in the target), then `Y` (a gap in the source).
     /// While tracing, an `M` cell prefers its `M` predecessor, then `X`, then
-    /// `Y`, and a gap cell prefers opening from `M` before extending the gap.
+    /// `Y`, and a gap cell prefers opening from `M` before extending the gap,
+    /// and that before opening it right after a gap in the other string.
     pub fn alignment(&self, s0: &str, s1: &str) -> ScoredAlignment {
         let a: Vec<char> = s0.chars().collect();
         let b: Vec<char> = s1.chars().collect();
@@ -190,8 +195,12 @@ impl Gotoh {
                     .max(matrix_x[i - 1][j - 1])
                     .max(matrix_y[i - 1][j - 1])
                     + substitution;
-                matrix_x[i][j] = (matrix_m[i - 1][j] - open).max(matrix_x[i - 1][j] - extend);
-                matrix_y[i][j] = (matrix_m[i][j - 1] - open).max(matrix_y[i][j - 1] - extend);
+                matrix_x[i][j] = (matrix_m[i - 1][j] - open)
+                    .max(matrix_x[i - 1][j] - extend)
+                    .max(matrix_y[i - 1][j] - open);
+                matrix_y[i][j] = (matrix_m[i][j - 1] - open)
+                    .max(matrix_y[i][j - 1] - extend)
+                    .max(matrix_x[i][j - 1] - open);
             }
         }
 
@@ -255,12 +264,14 @@ impl Gotoh {
                         state = if i == 1 { State::Match } else { State::Delete };
                     } else if matrix_x[i][j] == matrix_m[i - 1][j] - open {
                         state = State::Match;
+                    } else if matrix_x[i][j] == matrix_x[i - 1][j] - extend {
+                        state = State::Delete;
                     } else {
                         debug_assert!(
-                            matrix_x[i][j] == matrix_x[i - 1][j] - extend,
+                            matrix_x[i][j] == matrix_y[i - 1][j] - open,
                             "no consistent predecessor in X"
                         );
-                        state = State::Delete;
+                        state = State::Insert;
                     }
                     i -= 1;
                 }
@@ -271,12 +282,14 @@ impl Gotoh {
                         state = if j == 1 { State::Match } else { State::Insert };
                     } else if matrix_y[i][j] == matrix_m[i][j - 1] - open {
                         state = State::Match;
+                    } else if matrix_y[i][j] == matrix_y[i][j - 1] - extend {
+                        state = State::Insert;
                     } else {
                         debug_assert!(
-                            matrix_y[i][j] == matrix_y[i][j - 1] - extend,
+                            matrix_y[i][j] == matrix_x[i][j - 1] - open,
                             "no consistent predecessor in Y"
                         );
-                        state = State::Insert;
+                        state = State::Delete;
                     }
                     j -= 1;
                 }
@@ -524,6 +537,25 @@ mod tests {
         assert_close(needleman_wunsch.score("", "aa"), -2.0);
         assert_close(gotoh.score("a", "aaaa"), 0.0);
         assert_close(needleman_wunsch.score("a", "aaaa"), -2.0);
+    }
+
+    #[test]
+    fn a_gap_can_follow_a_gap_in_the_other_string() {
+        // Two gaps are cheaper than the mismatch.
+        let scorer = Gotoh::new(1.0, -3.0, 1.0, 0.5);
+        for (s0, s1, expected) in [("a", "b", -2.0), ("xaay", "xbby", -1.0)] {
+            let alignment = scorer.alignment(s0, s1);
+            assert_close(scorer.score(s0, s1), expected);
+            assert_close(alignment.score, expected);
+            assert_consistent(&alignment, s0, s1);
+        }
+
+        // With equal gap costs, both algorithms use the same gap model.
+        let gotoh = Gotoh::new(1.0, -3.0, 1.0, 1.0);
+        let needleman_wunsch = NeedlemanWunsch::new(1.0, -3.0, 1.0);
+        for (s0, s1) in [("a", "b"), ("GATTACA", "GCATGCU"), ("kitten", "sitting")] {
+            assert_close(gotoh.score(s0, s1), needleman_wunsch.score(s0, s1));
+        }
     }
 
     #[test]
