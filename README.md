@@ -146,6 +146,11 @@ in the unified `luozhouyang.com` repository.
 
 ## Changelog
 
+### 0.5.1
+
+- Fixed `Gotoh` to allow a gap to follow a gap in the other string, matching
+  the optimal alignment score (#49).
+
 ### 0.5.0
 
 - Added token/set metrics: `Tversky`, `Tanimoto`, `Bag` and `MongeElkan`.
