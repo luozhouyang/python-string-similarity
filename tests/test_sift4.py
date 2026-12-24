@@ -87,6 +87,18 @@ class SIFT4Test(unittest.TestCase):
         options = {"maxdistance": 2}
         self.assertLessEqual(SIFT4().distance("abcdef", "uvwxyz", options=options), 2)
 
+    def test_maxdistance_keeps_smaller_distances(self):
+        options = {"maxdistance": 5}
+        for s1, s2, expected in [
+            ("kitten", "kitten", 0),
+            ("abcdefghij", "abcdefghiX", 1),
+            ("This is a string", "This is a strong", 1),
+        ]:
+            self.assertEqual(expected, SIFT4().distance(s1, s2))
+            self.assertEqual(expected, SIFT4().distance(s1, s2, options=options))
+        # Strings that are too different still stop early.
+        self.assertEqual(5, SIFT4().distance("abcdefgh", "stuvwxyz", options=options))
+
     def test_options_setters(self):
         options = SIFT4Options()
         options.maxdistance = 5

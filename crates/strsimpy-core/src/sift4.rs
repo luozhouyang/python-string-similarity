@@ -142,6 +142,18 @@ pub fn distance_with_options<O: Sift4Options>(
                 c2 = minimum;
             }
 
+            // Check here and not after every token: all matches so far are in
+            // `lcss` and both cursors are equal, so with the default evaluators
+            // the value is never above the full distance.
+            let max_distance = options.max_distance();
+            if max_distance != 0.0 {
+                let temporary_distance = options.local_length_evaluator(c1 as f64)?
+                    - options.transpositions_evaluator(lcss, transpositions)?;
+                if temporary_distance >= max_distance {
+                    return Ok(round_ties_even(temporary_distance));
+                }
+            }
+
             for i in 0..max_offset {
                 let offset = i as isize;
                 if c1 + offset >= l1 && c2 + offset >= l2 {
@@ -168,15 +180,6 @@ pub fn distance_with_options<O: Sift4Options>(
 
         c1 += 1;
         c2 += 1;
-
-        let max_distance = options.max_distance();
-        if max_distance != 0.0 {
-            let temporary_distance = options.local_length_evaluator(c1.max(c2) as f64)?
-                - options.transpositions_evaluator(lcss, transpositions)?;
-            if temporary_distance >= max_distance {
-                return Ok(round_ties_even(temporary_distance));
-            }
-        }
 
         if c1 >= l1 || c2 >= l2 {
             lcss += options.local_length_evaluator(local_cs)?;
@@ -253,6 +256,24 @@ mod tests {
         let unrestricted = distance("abcdef", "uvwxyz", 5);
         let restricted = distance_with_options("abcdef", "uvwxyz", 2, &CutoffOptions).unwrap();
         assert!(restricted <= unrestricted);
+        assert_eq!(restricted, 2.0);
+    }
+
+    #[test]
+    fn max_distance_keeps_smaller_distances() {
+        for (s1, s2, expected) in [
+            // The current run of matches counts.
+            ("abcdef", "abcdef", 0.0),
+            ("abcdef", "abcdeX", 1.0),
+            // A cursor that jumped ahead to a match does not count as distance.
+            ("sps", "bss", 1.0),
+        ] {
+            assert_eq!(distance(s1, s2, 5), expected);
+            assert_eq!(
+                distance_with_options(s1, s2, 5, &CutoffOptions).unwrap(),
+                expected
+            );
+        }
     }
 
     #[derive(Debug)]
