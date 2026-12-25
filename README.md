@@ -146,6 +146,13 @@ in the unified `luozhouyang.com` repository.
 
 ## Changelog
 
+### 0.5.2
+
+- Fixed `SIFT4` returning the `maxdistance` cutoff for equal or nearly equal
+  strings when a cutoff was set (#50, #52).
+- `SIFT4Options` now rejects negative `maxdistance` values with `ValueError`.
+  The cutoff is documented as an early-exit hint, not an upper bound.
+
 ### 0.5.1
 
 - Fixed `Gotoh` to allow a gap to follow a gap in the other string, matching

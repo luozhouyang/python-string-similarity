@@ -49,7 +49,7 @@ from ._strsimpy import (
 try:
     __version__ = _package_version("strsimpy")
 except PackageNotFoundError:  # pragma: no cover - only when not installed
-    __version__ = "0.5.1"
+    __version__ = "0.5.2"
 
 __all__ = [
     "MLIPNS",
