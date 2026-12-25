@@ -106,7 +106,13 @@ impl SIFT4Options {
                     if !value.is_instance_of::<PyInt>() {
                         return Err(PyValueError::new_err("Option maxdistance should be int"));
                     }
-                    resolved.maxdistance = value.extract::<i64>()?;
+                    let maxdistance = value.extract::<i64>()?;
+                    if maxdistance < 0 {
+                        return Err(PyValueError::new_err(
+                            "Option maxdistance should be non-negative",
+                        ));
+                    }
+                    resolved.maxdistance = maxdistance;
                 }
                 "tokenizer" => {
                     resolved.tokenizer = resolve_option(
@@ -183,8 +189,14 @@ impl SIFT4Options {
     }
 
     #[setter]
-    fn set_maxdistance(&mut self, value: i64) {
+    fn set_maxdistance(&mut self, value: i64) -> PyResult<()> {
+        if value < 0 {
+            return Err(PyValueError::new_err(
+                "Option maxdistance should be non-negative",
+            ));
+        }
         self.maxdistance = value;
+        Ok(())
     }
 
     #[getter]

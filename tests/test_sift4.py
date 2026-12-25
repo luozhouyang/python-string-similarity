@@ -61,6 +61,8 @@ class SIFT4Test(unittest.TestCase):
             SIFT4Options({"unknown": 1})
         with self.assertRaises(ValueError):
             SIFT4Options({"maxdistance": 1.5})
+        with self.assertRaisesRegex(ValueError, "maxdistance"):
+            SIFT4Options({"maxdistance": -1})
         with self.assertRaises(ValueError):
             SIFT4Options("not a dict")
 
@@ -98,10 +100,18 @@ class SIFT4Test(unittest.TestCase):
             self.assertEqual(expected, SIFT4().distance(s1, s2, options=options))
         # Strings that are too different still stop early.
         self.assertEqual(5, SIFT4().distance("abcdefgh", "stuvwxyz", options=options))
+        # The cutoff is an early-exit hint, not an upper bound: no mismatch
+        # triggers it when one string is a prefix of the other.
+        self.assertEqual(
+            7, SIFT4().distance("abcdefghij", "abc", options={"maxdistance": 2})
+        )
 
     def test_options_setters(self):
         options = SIFT4Options()
         options.maxdistance = 5
+        self.assertEqual(5, options.maxdistance)
+        with self.assertRaisesRegex(ValueError, "maxdistance"):
+            options.maxdistance = -1
         self.assertEqual(5, options.maxdistance)
         options.tokenizer = list
         self.assertIs(options.tokenizer, list)
