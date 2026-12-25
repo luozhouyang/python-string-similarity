@@ -12,6 +12,12 @@ pub trait Sift4Options {
     type Token;
     type Error;
 
+    /// Distance threshold at which the scan may stop early.
+    ///
+    /// Positive values enable the cutoff. Zero and negative values disable it.
+    /// The cutoff is an early-exit hint, not an upper bound on the returned
+    /// distance: a scan that reaches the end without hitting a mismatch can
+    /// still return a larger value.
     fn max_distance(&self) -> f64;
     fn tokenize(&self, string: &str) -> Result<Vec<Self::Token>, Self::Error>;
     fn token_match(&self, token1: &Self::Token, token2: &Self::Token) -> Result<bool, Self::Error>;
@@ -144,9 +150,10 @@ pub fn distance_with_options<O: Sift4Options>(
 
             // Check here and not after every token: all matches so far are in
             // `lcss` and both cursors are equal, so with the default evaluators
-            // the value is never above the full distance.
+            // the value is a lower bound on the full distance. The cutoff is an
+            // early-exit hint, not a hard upper bound.
             let max_distance = options.max_distance();
-            if max_distance != 0.0 {
+            if max_distance > 0.0 {
                 let temporary_distance = options.local_length_evaluator(c1 as f64)?
                     - options.transpositions_evaluator(lcss, transpositions)?;
                 if temporary_distance >= max_distance {
@@ -254,7 +261,7 @@ mod tests {
     #[test]
     fn max_distance_cutoff_is_respected() {
         let unrestricted = distance("abcdef", "uvwxyz", 5);
-        let restricted = distance_with_options("abcdef", "uvwxyz", 2, &CutoffOptions).unwrap();
+        let restricted = distance_with_options("abcdef", "uvwxyz", 2, &CutoffOptions(2.0)).unwrap();
         assert!(restricted <= unrestricted);
         assert_eq!(restricted, 2.0);
     }
@@ -270,21 +277,41 @@ mod tests {
         ] {
             assert_eq!(distance(s1, s2, 5), expected);
             assert_eq!(
-                distance_with_options(s1, s2, 5, &CutoffOptions).unwrap(),
+                distance_with_options(s1, s2, 5, &CutoffOptions(2.0)).unwrap(),
                 expected
             );
         }
     }
 
+    #[test]
+    fn max_distance_is_not_an_upper_bound() {
+        // No mismatch occurs before the scan ends, so the cutoff never fires.
+        assert_eq!(
+            distance_with_options("abcdefghij", "abc", 5, &CutoffOptions(2.0)).unwrap(),
+            7.0
+        );
+    }
+
+    #[test]
+    fn non_positive_max_distance_disables_cutoff() {
+        let unrestricted = distance("abcdef", "uvwxyz", 5);
+        for limit in [0.0, -1.0] {
+            assert_eq!(
+                distance_with_options("abcdef", "uvwxyz", 5, &CutoffOptions(limit)).unwrap(),
+                unrestricted
+            );
+        }
+    }
+
     #[derive(Debug)]
-    struct CutoffOptions;
+    struct CutoffOptions(f64);
 
     impl Sift4Options for CutoffOptions {
         type Token = char;
         type Error = Infallible;
 
         fn max_distance(&self) -> f64 {
-            2.0
+            self.0
         }
 
         fn tokenize(&self, string: &str) -> Result<Vec<char>, Infallible> {
